@@ -1,0 +1,21 @@
+{
+  "name": "scentsyn",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "闻见 SCENTSYN · 香调通感台 — AI 香调解构 / 参数化声景 / 品牌插件",
+  "scripts": {
+    "start": "node server/server.mjs",
+    "dev": "node server/server.mjs",
+    "build": "node scripts/build-static.mjs",
+    "preview:static": "node scripts/static-server.mjs",
+    "deploy:vercel": "npx vercel dist --prod",
+    "test:model": "node tests/model.test.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "rollup": "^4.68.8"
+  }
+}

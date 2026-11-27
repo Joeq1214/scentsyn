@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>声景自检 · SCENTSYN</title>
+<style>
+  body { background:#0b0a09; color:#f2eadf; font:14px/1.7 system-ui, sans-serif; padding:40px; }
+  h1 { font-size:20px; font-weight:500; }
+  pre { background:#15120e; padding:18px; border-radius:12px; border:1px solid #2a241c; white-space:pre-wrap; }
+  .pass { color:#8fbe7a; } .fail { color:#d5755e; }
+</style>
+</head>
+<body data-result="pending">
+<h1>声景离线自检</h1>
+<p>渲染 4 秒，检查削波、直流、NaN 与有效电平。</p>
+<pre id="out">渲染中…</pre>
+<script type="module">
+import { renderOffline } from '../assets/js/audio.js';
+import { SCENES } from '../assets/js/data.js';
+
+const out = document.getElementById('out');
+try {
+  const { buffer } = await renderOffline({
+    scene: SCENES['forest-fog'],
+    music: { root: 50, scale: 'minorPentatonic', tempo: 60, timbre: 'piano' },
+    params: { warmth: 0.3, weight: 0.7, bright: 0.45, flow: 0.4, density: 0.5 },
+    seconds: 4,
+    sampleRate: 48000,
+  });
+  const data = buffer.getChannelData(0);
+  let peak = 0, sum = 0, dc = 0, nan = 0, clipped = 0;
+  for (let i = 0; i < data.length; i++) {
+    const v = data[i];
+    if (!Number.isFinite(v)) { nan++; continue; }
+    peak = Math.max(peak, Math.abs(v));
+    sum += v * v;
+    dc += v;
+    if (Math.abs(v) > 0.999) clipped++;
+  }
+  const rms = Math.sqrt(sum / data.length);
+  const dcOffset = dc / data.length;
+  const checks = {
+    peakBelowFullScale: peak < 0.99,
+    notClipped: clipped === 0,
+    hasSignal: rms > 0.002,
+    noNaN: nan === 0,
+    lowDC: Math.abs(dcOffset) < 0.002,
+  };
+  const pass = Object.values(checks).every(Boolean);
+  document.body.dataset.result = pass ? 'pass' : 'fail';
+  out.innerHTML = [
+    `<span class="${pass ? 'pass' : 'fail'}">${pass ? 'PASS' : 'FAIL'}</span>`,
+    `时长        ${buffer.duration.toFixed(2)}s`,
+    `采样率      ${buffer.sampleRate}Hz`,
+    `峰值        ${peak.toFixed(4)}`,
+    `RMS         ${rms.toFixed(5)}`,
+    `直流偏移    ${dcOffset.toExponential(2)}`,
+    `削波样本    ${clipped}`,
+    `NaN         ${nan}`,
+    '',
+    JSON.stringify(checks, null, 2),
+  ].join('\n');
+} catch (err) {
+  document.body.dataset.result = 'error';
+  out.textContent = `ERROR: ${err.stack || err.message}`;
+}
+</script>
+</body>
+</html>

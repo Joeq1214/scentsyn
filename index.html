@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>闻见 SCENTSYN · 香调通感台</title>
+<meta name="description" content="输入前中后调与浓度，AI 拆解冷暖、厚重与留香曲线；参数实时生成声景与动态画面。可嵌入淘宝详情页 / 微信小程序的香气通感插件。">
+<meta name="theme-color" content="#0c0b09">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+<div class="grain" aria-hidden="true"></div>
+
+<div class="boot-fallback" id="bootFallback" hidden>
+  <div class="boot-card">
+    <div class="eyebrow">SCENTSYN · BOOT</div>
+    <h2>页面脚本没有加载</h2>
+    <p>如果你是直接在手机上打开 <code>index.html</code>，浏览器会拦截本地 ES Module（CORS），需要先用 HTTP 服务启动。</p>
+    <p>在电脑上运行 <code>node server/server.mjs</code>，再用手机访问终端打印的局域网地址，例如 <code>http://192.168.1.101:8787</code>。</p>
+    <p class="tiny">手机与电脑需在同一 Wi-Fi；在手机上访问 127.0.0.1 只会打开手机自己。</p>
+  </div>
+</div>
+<noscript>
+  <div class="boot-fallback">
+    <div class="boot-card">
+      <h2>需要开启 JavaScript</h2>
+      <p>本页面依赖 JavaScript 生成声景与画面，请在浏览器设置中允许 JavaScript 后刷新。</p>
+    </div>
+  </div>
+</noscript>
+<script>
+  setTimeout(function () {
+    if (window.__SCENTSYN_BOOTED) return;
+    var el = document.getElementById('bootFallback');
+    if (el) el.hidden = false;
+  }, 3000);
+</script>
+
+<header class="topbar" id="topbar">
+  <a class="brand" href="#top" aria-label="闻见 SCENTSYN 首页">
+    <span class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 32 32"><path d="M16 3c4.6 4.2 7 8 7 11.6 0 4.2-3.1 7.4-7 7.4s-7-3.2-7-7.4C9 11 11.4 7.2 16 3z" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M16 6.5v15M12 21.5c1.2 2.6 2.5 4 4 4s2.8-1.4 4-4" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+    </span>
+    <span class="brand-type"><strong>闻见</strong><em>SCENTSYN</em></span>
+  </a>
+  <nav class="nav" aria-label="主导航">
+    <a href="#studio">调香台</a>
+    <a href="#synesthesia">通感</a>
+    <a href="#reverse">反推</a>
+    <a href="#atlas">香调图谱</a>
+    <a href="#brand">品牌接入</a>
+  </nav>
+  <div class="topbar-actions">
+    <button class="chip-btn" id="aiBadge" title="AI 状态"><span class="dot"></span><span id="aiBadgeText">本地模型</span></button>
+    <button class="icon-btn" id="soundBtn" aria-label="开启或关闭声音" title="声音">
+      <svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path class="sound-wave" d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+    </button>
+    <a class="btn small primary topbar-cta" href="#studio">开始调香</a>
+  </div>
+</header>
+
+<main id="app">
+  <!-- HERO -->
+  <section class="hero" id="top">
+    <canvas id="heroCanvas" aria-hidden="true"></canvas>
+    <div class="hero-veil" aria-hidden="true"></div>
+    <div class="hero-inner">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="line"></span>SCENT · SOUND · IMAGE</div>
+        <h1>把香气<br><em>翻译成</em>看得见的声音</h1>
+        <p class="hero-lede">输入前中后调与浓度，拆解冷暖、厚重与留香曲线。每一轴都对应一层声景与一片画面——调香，也可以是一场通感。</p>
+        <div class="hero-actions">
+          <a class="btn primary" href="#studio">开始调香</a>
+          <button class="btn ghost" id="heroListen"><span class="play-glyph">▶</span> 试听声景</button>
+        </div>
+        <dl class="hero-stats">
+          <div><dt>16</dt><dd>香型 × 声景</dd></div>
+          <div><dt>70+</dt><dd>香原料</dd></div>
+          <div><dt>11</dt><dd>动态画面形态</dd></div>
+          <div><dt>1</dt><dd>段可嵌入代码</dd></div>
+        </dl>
+      </div>
+      <aside class="hero-panel" aria-label="当前声景">
+        <div class="hero-panel-head"><span class="live-dot"></span>LIVE SCENTSCAPE</div>
+        <strong id="heroScent">雪松冷雾</strong>
+        <span id="heroScene" class="hero-scene">冷雾杉 · 木质调 · 佛手柑 / 鸢尾 / 龙涎</span>
+        <div class="spectrum mini" id="heroSpectrum" aria-hidden="true"></div>
+        <p class="hero-panel-note" id="heroPanelNote">SOUND OFF · 声景待启动</p>
+        <div class="hero-panel-foot"><span id="heroTemp">冷暖 30</span><span id="heroWeight">厚度 72</span><span id="heroLong">留香 9.0h</span></div>
+      </aside>
+    </div>
+    <a class="scroll-cue" href="#studio" aria-label="向下"><span></span></a>
+  </section>
+
+  <!-- STUDIO -->
+  <section class="section" id="studio">
+    <div class="section-head">
+      <span class="index">01</span>
+      <h2>调香台</h2>
+      <p>前调、中调、后调，加上浓度。其余交给参数：冷暖、厚薄、明暗、甜度、扩散与留香。</p>
+    </div>
+
+    <div class="studio-grid">
+      <div class="panel composer" id="composer">
+        <div class="panel-head">
+          <span>配方输入</span>
+          <span class="tiny" id="parseStatus">支持中文 / 英文香原料</span>
+        </div>
+
+        <label class="field">
+          <span class="field-label">香气描述或香原料列表</span>
+          <textarea id="noteInput" rows="3" spellcheck="false" placeholder="例：前调 佛手柑、海盐；中调 橙花、鼠尾草；后调 白麝香、雪松"></textarea>
+        </label>
+
+        <div class="quick-notes" id="quickNotes" aria-label="常用香原料"></div>
+
+        <div class="phase-list">
+          <div class="phase-row">
+            <span class="phase-tag top">前调</span>
+            <div class="chips" id="topChips"></div>
+            <button class="mini-add" data-add="top" aria-label="添加前调">＋</button>
+          </div>
+          <div class="phase-row">
+            <span class="phase-tag heart">中调</span>
+            <div class="chips" id="heartChips"></div>
+            <button class="mini-add" data-add="heart" aria-label="添加中调">＋</button>
+          </div>
+          <div class="phase-row">
+            <span class="phase-tag base">后调</span>
+            <div class="chips" id="baseChips"></div>
+            <button class="mini-add" data-add="base" aria-label="添加后调">＋</button>
+          </div>
+        </div>
+
+        <div class="palette" id="notePalette" hidden>
+          <div class="palette-head">
+            <strong>香原料库</strong>
+            <div class="phase-switch" id="palettePhase" role="tablist" aria-label="添加到">
+              <button data-phase="top" role="tab">前</button>
+              <button data-phase="heart" role="tab" class="on">中</button>
+              <button data-phase="base" role="tab">后</button>
+            </div>
+            <button class="icon-btn" id="paletteClose" aria-label="关闭">✕</button>
+          </div>
+          <div class="palette-groups" id="paletteGroups"></div>
+          <div class="palette-notes" id="paletteNotes"></div>
+        </div>
+
+        <div class="field">
+          <span class="field-label">浓度</span>
+          <div class="segmented" id="concControl" role="radiogroup" aria-label="浓度"></div>
+          <p class="tiny" id="concHint">淡香精 15–20% · 结构与留香最完整</p>
+        </div>
+
+        <div class="composer-actions">
+          <button class="btn primary" id="analyzeBtn"><span class="spark">✦</span> AI 拆解</button>
+          <button class="btn ghost" id="exampleBtn">换一个示例</button>
+          <button class="btn ghost" id="clearBtn">清空</button>
+        </div>
+        <div class="ai-line" id="aiLine"><span class="dot"></span><span>本地模型 · 参数可复现 · 不上传配方</span></div>
+      </div>
+
+      <div class="panel reading" id="reading" aria-live="polite">
+        <div class="reading-head">
+          <div>
+            <div class="eyebrow" id="readingFamily">木质调 · Woody</div>
+            <h3 id="readingName">雪松冷雾</h3>
+            <p id="readingTagline">清晨的杉木林，雾没有散</p>
+          </div>
+          <div class="confidence" title="与最接近香型的相似度"><span id="confValue">86</span><small>%<br>匹配</small></div>
+        </div>
+        <div class="tag-row" id="readingTags"></div>
+
+        <div class="reading-main">
+          <div class="radar-wrap">
+            <div id="radar"></div>
+            <div class="radar-caption">五维感官</div>
+          </div>
+          <div class="metrics" id="metricList"></div>
+        </div>
+
+        <div class="pyramid" id="pyramid"></div>
+
+        <div class="curve-wrap">
+          <div class="curve-head"><span>留香曲线</span><span id="curveMeta">峰值 24′ · 预计 9.0h</span></div>
+          <div id="curve"></div>
+        </div>
+
+        <ul class="narration" id="narration"></ul>
+
+        <section class="ai-reading" id="aiReading" aria-live="polite">
+          <div class="ai-reading-head">
+            <span>AI 文字解析</span>
+            <span class="tiny" id="aiReadingState">本地模型 · 未生成</span>
+          </div>
+          <div class="ai-reading-body" id="aiReadingBody">
+            <p class="ai-placeholder">这里会显示 AI 对冷暖、厚度、留香曲线与使用场景的文字解读。连接在线 AI 后，点「AI 拆解」或「测试解读」生成。</p>
+          </div>
+        </section>
+
+        <div class="reading-actions">
+          <button class="btn primary" id="toSynesthesia">进入通感 <span>→</span></button>
+          <button class="btn ghost" id="claimFromReading">领取 0.5ml 小样</button>
+          <button class="btn ghost" id="copyCode">复制参数码</button>
+        </div>
+        <p class="disclaimer">感官体验与文化科普辅助，不构成预测或功效宣称。同配方同浓度，输出参数恒定可复现。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SYNESTHESIA -->
+  <section class="section" id="synesthesia">
+    <div class="section-head">
+      <span class="index">02</span>
+      <h2>通感台</h2>
+      <p>拖动四轴，声音与画面同时改变。不是四段预制音频，而是由同一组参数实时生成的声场。</p>
+    </div>
+
+    <div class="stage" id="stage">
+      <canvas id="stageCanvas" aria-hidden="true"></canvas>
+      <div class="stage-top">
+        <div class="stage-now">
+          <span class="live-dot"></span>
+          <div><em>NOW PLAYING</em><strong id="stageName">雪松冷雾</strong></div>
+          <span id="stageScene" class="stage-scene">冷雾杉 · 木质</span>
+        </div>
+        <div class="stage-tools">
+          <button class="chip-btn" id="sceneAllBtn">16 景</button>
+          <button class="chip-btn" id="fullBtn">全屏</button>
+        </div>
+      </div>
+
+      <div class="stage-bottom">
+        <div class="transport">
+          <button class="play-btn" id="playBtn" aria-label="播放或暂停"><span>▶</span></button>
+          <div class="vols">
+            <label><span>白噪音</span><input type="range" id="noiseVol" min="0" max="1" step="0.01" value="0.6" aria-label="白噪音音量"></label>
+            <label><span>轻音乐</span><input type="range" id="musicVol" min="0" max="1" step="0.01" value="0.5" aria-label="轻音乐音量"></label>
+          </div>
+          <div class="spectrum" id="stageSpectrum" aria-hidden="true"></div>
+          <div class="stage-tools">
+            <button class="chip-btn" id="importAudioBtn">导入真实录音</button>
+            <button class="chip-btn" id="exportBtn">导出 12s</button>
+          </div>
+        </div>
+
+        <div class="axes" id="axesControl"></div>
+      </div>
+    </div>
+
+    <div class="scene-strip" id="sceneStrip" aria-label="画面选择"></div>
+
+    <div class="syn-meta">
+      <div class="code-box">
+        <span>参数码</span><code id="paramCode">SX-000-000</code>
+        <button class="icon-btn" id="copyParam" aria-label="复制参数码">⧉</button>
+        <button class="chip-btn" id="copyLink">复制分享链接</button>
+      </div>
+      <div class="sound-state" id="soundState">声音未开启 · 点击播放</div>
+    </div>
+    <p class="tiny stage-note">白噪音由噪声谱形与物理事件实时构成；导入自己的录音会自动做无缝循环（去直流 + 等功率交叉淡化），不会出现电流声或循环爆音。</p>
+  </section>
+
+  <!-- REVERSE -->
+  <section class="section" id="reverse">
+    <div class="section-head">
+      <span class="index">03</span>
+      <h2>反推你的偏好</h2>
+      <p>上传一张图片或一段音乐，从色彩与频谱反推你偏好的香调，再跳回通感台。</p>
+    </div>
+
+    <div class="reverse-grid">
+      <div class="panel drop-card">
+        <div class="panel-head"><span>从图片反推</span><span class="tiny">本地色彩分析 · 可选用视觉模型</span></div>
+        <div class="dropzone" id="imageDrop" tabindex="0" role="button" aria-label="上传图片">
+          <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="8.5" cy="10" r="1.4"/><path d="M21 16l-5-5-6 6" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+          <strong>拖入图片，或点击上传</strong>
+          <span>色彩 / 明度 / 材质感 → 香调</span>
+          <input type="file" id="imageInput" accept="image/*" hidden>
+        </div>
+        <div class="preview" id="imagePreview" hidden>
+          <img id="imageThumb" alt="上传的图片预览">
+          <div class="palette-row" id="imagePalette"></div>
+        </div>
+        <div class="analysis" id="imageAnalysis" hidden></div>
+      </div>
+
+      <div class="panel drop-card">
+        <div class="panel-head"><span>从音乐反推</span><span class="tiny">BPM / 调式 / 频谱质心</span></div>
+        <div class="dropzone" id="audioDrop" tabindex="0" role="button" aria-label="上传音乐">
+          <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="7" cy="18" r="2.2"/><circle cx="17" cy="16" r="2.2"/></svg>
+          <strong>拖入音乐，或点击上传</strong>
+          <span>节奏 / 明暗 / 大小调 → 香调</span>
+          <input type="file" id="audioInput" accept="audio/*" hidden>
+        </div>
+        <div class="wave-wrap" id="audioWaveWrap" hidden><canvas id="audioWave" height="90"></canvas><div class="wave-meta" id="audioWaveMeta"></div></div>
+        <div class="analysis" id="audioAnalysis" hidden></div>
+      </div>
+    </div>
+
+    <label class="auto-jump"><input type="checkbox" id="autoJump" checked> 反推完成后自动跳转到通感台</label>
+  </section>
+
+  <!-- ATLAS -->
+  <section class="section" id="atlas">
+    <div class="section-head">
+      <span class="index">04</span>
+      <h2>香调图谱</h2>
+      <p>四大调各细分为四支——同样是「木质」，冷雾杉与火塘余烬是两种完全不同的温度。</p>
+    </div>
+    <div class="family-tabs" id="familyTabs" role="tablist"></div>
+    <div class="atlas-grid" id="atlasGrid"></div>
+  </section>
+
+  <!-- BRAND -->
+  <section class="section" id="brand">
+    <div class="section-head">
+      <span class="index">05</span>
+      <h2>品牌接入</h2>
+      <p>一个 iframe，或一套 API：把「调香 → 听香 → 领样 / 加购」放进淘宝详情页、小程序与线下试香间。</p>
+    </div>
+
+    <div class="brand-grid">
+      <div class="panel brand-copy">
+        <div class="eyebrow">TO B · SCENTSCAPE PLUGIN</div>
+        <h3>让商品页多一个「闻得到」的理由</h3>
+        <p class="brand-lede">消费者先调出自己的气味参数，再看到与你商品的匹配度。不是硬广，是一次可解释的推荐。</p>
+        <ol class="brand-points">
+          <li><span>01</span><div><strong>嵌入</strong><p>一段 iframe 或 npm 组件，自适应淘宝详情页 / 微信小程序 web-view；支持品牌色、商品目录与领样接口。</p></div></li>
+          <li><span>02</span><div><strong>智选</strong><p>参数 → 商品匹配由本地模型给出确定性结果；接入 LLM 后追加选品理由与跨品类推荐。</p></div></li>
+          <li><span>03</span><div><strong>闭环</strong><p>领样码一次核销，事件回传 <code>sample:claim</code> / <code>product:click</code>，按转化抽佣或年订阅。</p></div></li>
+        </ol>
+
+        <div class="pricing-row">
+          <div><em>试用</em><strong>¥0</strong><span>嵌入 + 本地模型</span></div>
+          <div class="hl"><em>增长</em><strong>12–18%</strong><span>按领样转化抽佣</span></div>
+          <div><em>品牌</em><strong>¥39,800<span>/年</span></strong><span>私有商品库 + 数据看板</span></div>
+        </div>
+
+        <div class="embed-box">
+          <div class="embed-head"><span>嵌入代码</span><button class="chip-btn" id="copyEmbed">复制</button></div>
+          <pre id="embedCode"><code></code></pre>
+        </div>
+
+        <div class="events-table">
+          <div class="events-head"><span>事件</span><span>触发</span><span>Payload</span></div>
+          <div><code>scentsyn:ready</code><span>组件加载完成</span><span>{ brandId }</span></div>
+          <div><code>scent:change</code><span>配方或参数变化</span><span>{ scentId, metrics, code }</span></div>
+          <div><code>sample:claim</code><span>用户领样</span><span>{ code, productId }</span></div>
+          <div><code>product:click</code><span>点击商品</span><span>{ productId, url }</span></div>
+        </div>
+
+        <div class="doc-links">
+          <a href="docs/EMBED.md" target="_blank" rel="noopener">接入文档 ↗</a>
+          <a href="docs/API.md" target="_blank" rel="noopener">API 规格 ↗</a>
+          <a href="docs/AUDIO.md" target="_blank" rel="noopener">真实录音替换指引 ↗</a>
+        </div>
+      </div>
+
+      <div class="panel brand-products">
+        <div class="panel-head"><span>经典香水 · 智选</span><span class="tiny" id="aiPickStatus">本地相似度排序</span></div>
+        <p class="product-note">参考价与淘宝搜索链接，非品牌官方活动；领样为演示流程。</p>
+        <div id="productList" class="product-list"></div>
+
+        <div class="claim-card">
+          <div class="claim-card-head"><span>试香小样</span><span class="tiny">0.5ml · 一次核销</span></div>
+          <div class="claim-code-row"><code id="claimCodeInline">SX-000-000</code><button class="chip-btn" id="claimCopyInline">复制</button></div>
+          <p class="tiny">演示码由配方参数生成；接入品牌小程序后，核销与库存走品牌方接口。</p>
+          <button class="btn primary wide" id="claimBtn">领取同款小样</button>
+        </div>
+
+        <div class="ai-settings">
+          <div class="panel-head"><span>在线 AI（可选）</span><span class="tiny" id="aiHealth">未检测</span></div>
+          <div class="settings-grid">
+            <label class="wide"><span>接入方式</span>
+              <select id="aiMode">
+                <option value="local">本地模型（离线）</option>
+                <option value="proxy">服务端代理（推荐）</option>
+                <option value="direct">浏览器直连（仅测试）</option>
+              </select>
+              <em id="aiModeHint" class="settings-hint"></em>
+            </label>
+            <label class="wide"><span>Base URL</span>
+              <input id="aiBase" type="text" spellcheck="false" placeholder="https://api.example.com/v1 或 /api/ai" autocomplete="off">
+              <em id="aiEndpoint" class="settings-hint"></em>
+            </label>
+            <label class="wide"><span>模型</span>
+              <div class="model-row">
+                <input id="aiModel" type="text" spellcheck="false" placeholder="gpt-4o-mini" autocomplete="off" list="aiModelList">
+                <button class="chip-btn" type="button" id="fetchModels">拉取模型</button>
+              </div>
+              <select id="aiModelSelect" hidden aria-label="接口返回的模型"></select>
+              <datalist id="aiModelList"></datalist>
+            </label>
+            <label class="wide"><span>API Key</span>
+              <input id="aiKey" type="password" spellcheck="false" placeholder="sk-...（生产环境请使用服务端代理）" autocomplete="off">
+            </label>
+          </div>
+          <div class="settings-actions">
+            <button class="btn ghost" id="saveAI">保存</button>
+            <button class="btn ghost" id="testAI">测试连接</button>
+            <button class="btn ghost" id="testReading">测试解读</button>
+          </div>
+          <p class="tiny" id="aiTestResult">未开启时全部功能可离线运行；开启后增加 AI 解读、图片理解与选品理由。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="footer-brand">
+    <span class="brand-mark"><svg viewBox="0 0 32 32"><path d="M16 3c4.6 4.2 7 8 7 11.6 0 4.2-3.1 7.4-7 7.4s-7-3.2-7-7.4C9 11 11.4 7.2 16 3z" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></span>
+    <div><strong>闻见 SCENTSYN</strong><span>香调通感台 · v1.0</span></div>
+  </div>
+  <p>感官体验与文化科普辅助，不构成预测、医疗或功效宣称。商品为真实经典香水，价格为参考，链接为淘宝搜索，非品牌官方活动；领样为演示流程。</p>
+  <div class="footer-links">
+    <a href="docs/EMBED.md" target="_blank" rel="noopener">接入文档</a>
+    <a href="docs/API.md" target="_blank" rel="noopener">API</a>
+    <a href="docs/AUDIO.md" target="_blank" rel="noopener">音频说明</a>
+    <a href="docs/DEPLOY.md" target="_blank" rel="noopener">部署</a>
+    <a href="docs/CREDITS.md" target="_blank" rel="noopener">素材版权</a>
+    <a href="#top">回到顶部 ↑</a>
+  </div>
+</footer>
+
+<div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+<button class="sound-hint" id="soundHint" hidden><span class="live-dot"></span> 点击开启声音</button>
+
+<!-- 领样弹窗 -->
+<div class="modal" id="claimModal" hidden role="dialog" aria-modal="true" aria-labelledby="claimTitle">
+  <div class="modal-card">
+    <button class="modal-close" id="claimClose" aria-label="关闭">✕</button>
+    <div class="eyebrow">SAMPLE CLAIM</div>
+    <h3 id="claimTitle">试香小样</h3>
+    <p id="claimProduct">—</p>
+    <div class="claim-big" id="claimCodeBig">SX-000-000</div>
+    <div class="claim-meta" id="claimMeta">演示码 · 可核销一次</div>
+    <div class="modal-actions">
+      <button class="btn primary" id="redeemBtn">模拟核销</button>
+      <button class="btn ghost" id="claimCopyBig">复制</button>
+    </div>
+    <p class="tiny">接入品牌小程序后，此码由品牌方库存系统校验；演示环境仅在本地记录。</p>
+  </div>
+</div>
+
+<!-- 场景选择 -->
+<div class="modal" id="sceneModal" hidden role="dialog" aria-modal="true" aria-labelledby="sceneTitle">
+  <div class="modal-card wide">
+    <button class="modal-close" id="sceneClose" aria-label="关闭">✕</button>
+    <div class="eyebrow">SCENE LIBRARY</div>
+    <h3 id="sceneTitle">16 种动态画面</h3>
+    <p class="tiny">每个香型对应一套画面，也可以手动切换。声音会随画面形态改变。</p>
+    <div class="scene-grid" id="sceneGrid"></div>
+  </div>
+</div>
+
+<script type="module" src="assets/js/ui.js"></script>
+</body>
+</html>

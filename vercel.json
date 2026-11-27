@@ -1,0 +1,10 @@
+{
+  "buildCommand": "node scripts/build-static.mjs",
+  "outputDirectory": "dist",
+  "framework": null,
+  "functions": {
+    "api/**/*.js": {
+      "maxDuration": 60
+    }
+  }
+}

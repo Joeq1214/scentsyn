@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>闻见 · 香调通感台</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/app.css">
+<style>
+  html, body { height: 100%; background: #0b0a09; }
+  body.embed-page { display: grid; place-items: stretch; padding: 0; overflow: hidden; }
+  .embed-wrap { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(280px, .75fr); height: 100svh; }
+  .embed-stage { position: relative; overflow: hidden; background: #070605; }
+  .embed-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .embed-stage .embed-top {
+    position: absolute; inset: 0 0 auto; display: flex; justify-content: space-between;
+    align-items: flex-start; padding: 18px 20px; z-index: 2;
+    background: linear-gradient(180deg, rgba(5,5,4,.5), transparent);
+  }
+  .embed-stage .embed-bottom {
+    position: absolute; inset: auto 0 0; z-index: 2; padding: 18px 20px;
+    background: linear-gradient(0deg, rgba(6,5,4,.85), transparent);
+  }
+  .embed-side {
+    border-left: 1px solid var(--line); padding: 26px 24px;
+    display: flex; flex-direction: column; gap: 14px; overflow-y: auto;
+    background: linear-gradient(180deg, rgba(24,20,15,.7), rgba(12,10,8,.9));
+  }
+  .embed-side h1 { font-size: clamp(26px, 3vw, 38px); line-height: 1.1; }
+  .embed-side .embed-tag { font-size: 11.5px; color: var(--ink-faint); }
+  .embed-metrics { display: flex; flex-wrap: wrap; gap: 5px; }
+  .embed-axes { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--line); padding-top: 14px; }
+  .embed-axes .axis-head span { font-size: 10.5px; }
+  .embed-axes input[type=range] { width: 100%; }
+  .embed-actions { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
+  .embed-code { font-family: var(--mono); font-size: 12px; color: var(--gold-bright); letter-spacing: .08em; }
+  .embed-credit { font-size: 9px; color: rgba(242,234,223,.3); }
+  .embed-play { width: 42px; height: 42px; }
+  @media (max-width: 720px) {
+    .embed-wrap { grid-template-columns: 1fr; grid-template-rows: 46svh 1fr; }
+    .embed-side { border-left: 0; border-top: 1px solid var(--line); padding: 16px; }
+    .embed-actions { margin-top: 6px; }
+  }
+</style>
+</head>
+<body class="embed-page">
+<div class="embed-wrap">
+  <div class="embed-stage">
+    <canvas id="embedCanvas" aria-hidden="true"></canvas>
+    <div class="embed-top">
+      <div class="stage-now">
+        <span class="live-dot"></span>
+        <div><em id="embedBrand">SCENTSYN · 闻见</em><strong id="embedName">雪松冷雾</strong></div>
+        <span class="stage-scene" id="embedScene">冷雾杉 · 木质</span>
+      </div>
+      <button class="chip-btn" id="embedSound">开启声音</button>
+    </div>
+    <div class="embed-bottom">
+      <div class="transport">
+        <button class="play-btn embed-play" id="embedPlay" aria-label="播放"><span>▶</span></button>
+        <div class="spectrum" id="embedSpectrum"></div>
+        <div class="vols">
+          <label><span>白噪音</span><input type="range" id="embedNoise" min="0" max="1" step="0.01" value="0.6"></label>
+          <label><span>轻音乐</span><input type="range" id="embedMusic" min="0" max="1" step="0.01" value="0.5"></label>
+        </div>
+      </div>
+    </div>
+  </div>
+  <aside class="embed-side">
+    <div class="eyebrow">SCENTSCAPE</div>
+    <h1 id="embedTitle">雪松冷雾</h1>
+    <p class="embed-tag" id="embedTag">清晨的杉木林，雾没有散</p>
+    <div class="embed-metrics" id="embedMetrics"></div>
+    <div class="embed-axes" id="embedAxes"></div>
+    <div class="embed-actions">
+      <div class="embed-code" id="embedCode">SX-000-000</div>
+      <button class="btn primary wide" id="embedClaim">领取 0.5ml 试香小样</button>
+      <a class="btn ghost wide" id="embedBuy" href="#" target="_blank" rel="noopener">查看同款 · 品牌商城</a>
+      <p class="embed-credit">感官体验辅助，不构成功效宣称。Powered by 闻见 SCENTSYN.</p>
+    </div>
+  </aside>
+</div>
+<script type="module" src="assets/js/embed.js"></script>
+</body>
+</html>
